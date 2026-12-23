@@ -1,6 +1,7 @@
 {
   "name": "smart-pos-desktop",
   "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "description": "Smart POS desktop application",
   "author": "Smart POS",

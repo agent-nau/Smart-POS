@@ -1,6 +1,7 @@
 {
   "name": "smart-pos-android",
   "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {
     "android:init": "cap add android",

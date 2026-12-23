@@ -1,0 +1,13 @@
+Smart POS
+Copyright (c) 2026 agent-nau
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Smart POS is free software. You may redistribute and modify it under the
+GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or any later version.
+
+See LICENSE for the full license text.
+
+Third-party components retain their respective licenses.
+See LUCIDE-LICENSE for Lucide and Feather notices.
+See REUI-LICENSE for the ReUI notice.
