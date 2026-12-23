@@ -1,0 +1,28 @@
+{
+  "name": "smart-pos-desktop",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Smart POS desktop application",
+  "author": "Smart POS",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "installer": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.smartpos.app",
+    "productName": "Smart POS",
+    "directories": { "output": "out" },
+    "files": ["main.cjs", "app/**/*", "icon.png", "package.json"],
+    "win": { "target": "nsis", "icon": "icon.ico" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Smart-POS-Setup-${version}.${ext}"
+    }
+  }
+}

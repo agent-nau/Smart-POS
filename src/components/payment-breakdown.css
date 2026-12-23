@@ -1,0 +1,31 @@
+.payment-breakdown .payment-breakdown-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.payment-breakdown-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 600;
+}
+.payment-method-icon {
+  display: block;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+}
+.payment-breakdown .progress-track i {
+  transition: width .25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-breakdown .progress-track i { transition: none; }
+}

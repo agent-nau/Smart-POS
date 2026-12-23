@@ -1,0 +1,160 @@
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,4 +1,5 @@
+-import { useEffect, useState, type FormEvent } from 'react'
++import { useEffect, useRef, useState, type FormEvent } from 'react'
++import { flushSync } from 'react-dom'
+ import { Store, ArrowRight, ShoppingBasket, Boxes, UsersRound, Moon, Sun, Monitor, LogOut, Database, Download, Upload, ReceiptText } from 'lucide-react'
+ import Pos, { loadDB, peso } from './Pos'
+ import { PaymentBreakdown } from './components/PaymentBreakdown'
+@@ -27,6 +28,16 @@
+   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+ }
++type AuthTransition = { finished: Promise<void> }
++type AuthTransitionDocument = { startViewTransition: (update: () => void) => AuthTransition }
++
++function AuthLabel({ create, signIn, signUp }: { create: boolean; signIn: string; signUp: string }) {
++  return <span className="auth-label">
++    <span data-active={!create} aria-hidden={create}>{signIn}</span>
++    <span data-active={create} aria-hidden={!create}>{signUp}</span>
++  </span>
++}
++
+ function Auth({ onAuth, signIn }: { onAuth: (u: User) => void; signIn: boolean }) {
+   const [create, setCreate] = useState(() => !signIn && read<User[]>(USERS, []).length === 0)
+   const [name, setName] = useState('')
+@@ -34,6 +45,33 @@
+   const [password, setPassword] = useState('')
+   const [error, setError] = useState('')
+   const [busy, setBusy] = useState(false)
++  const headingRef = useRef<HTMLHeadingElement>(null)
++  const transitionRef = useRef<AuthTransition | null>(null)
++  const switchView = (next: boolean) => {
++    if (next === create || transitionRef.current) return
++    const commit = () => {
++      flushSync(() => { setCreate(next); setError('') })
++      headingRef.current?.focus({ preventScroll: true })
++    }
++    const transitionDocument = document as unknown as Partial<AuthTransitionDocument>
++    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
++        typeof transitionDocument.startViewTransition !== 'function') {
++      commit()
++      return
++    }
++    document.documentElement.classList.add('auth-transitioning')
++    try {
++      const transition = transitionDocument.startViewTransition(commit)
++      transitionRef.current = transition
++      void transition.finished.catch(() => {}).finally(() => {
++        if (transitionRef.current === transition) transitionRef.current = null
++        document.documentElement.classList.remove('auth-transitioning')
++      })
++    } catch {
++      document.documentElement.classList.remove('auth-transitioning')
++      commit()
++    }
++  }
+   const submit = async (e: FormEvent) => {
+     e.preventDefault()
+     if (!name.trim() || password.length < 4) { setError(T('Enter your name and a password (at least 4 characters).')); return }
+@@ -62,15 +100,21 @@
+       </div>
+       <div className="auth-note"><ReceiptText size={18}/> Works offline on this device</div>
+     </section>
+-    <section className="auth-form-panel"><form className="auth-form" onSubmit={submit}>
+-      <h2>{create ? T('Create account') : T('Log in')}</h2>
+-      <p className="muted">{create ? 'Set up your store workspace.' : 'Sign in to open your workspace.'}</p>
++    <section className="auth-form-panel"><form className="auth-form" data-auth-mode={create ? 'signup' : 'signin'} onSubmit={submit}>
++      <h2 ref={headingRef} tabIndex={-1}><AuthLabel create={create} signIn={T('Sign in')} signUp={T('Sign up')}/></h2>
++      <p className="muted"><AuthLabel create={create} signIn="Sign in to open your workspace." signUp="Set up your store workspace."/></p>
+       <label>{T('Your name')}<Input autoComplete="username" required value={name} onChange={e => setName(e.target.value)}/></label>
+-      {create && <label>{T('Store name')}<Input value={store} onChange={e => setStore(e.target.value)}/></label>}
++      <div className="auth-store-field" inert={!create} aria-hidden={!create}>
++        <div><label>{T('Store name')}<Input disabled={!create} value={store} onChange={e => setStore(e.target.value)}/></label></div>
++      </div>
+       <label>{T('Password')}<Input type="password" autoComplete={create ? 'new-password' : 'current-password'} minLength={4} required value={password} onChange={e => setPassword(e.target.value)}/></label>
+       {error && <p role="alert" className="error-text">{error}</p>}
+-      <Button size="lg" disabled={busy} type="submit">{busy ? 'Please wait…' : create ? T('Get started') : T('Sign in')} <ArrowRight/></Button>
+-      <Button type="button" variant="ghost" onClick={() => { setCreate(!create); setError('') }}>{create ? T('Have an account? Log in') : T('No account yet? Create one')}</Button>
++      <Button size="lg" disabled={busy} type="submit">
++        {busy ? 'Please wait…' : <AuthLabel create={create} signIn={T('Sign in')} signUp={T('Get started')}/>} <ArrowRight/>
++      </Button>
++      <Button className="auth-switch" type="button" variant="ghost" disabled={busy} onClick={() => switchView(!create)}>
++        <AuthLabel create={create} signIn={T('No account yet? Create one')} signUp={T('Have an account? Log in')}/>
++      </Button>
+       <p className="text-xs text-muted-foreground">{T('This account is saved on this device only. It is not an online account.')}</p>
+     </form></section>
+   </div>
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -137,6 +137,59 @@
+ .auth-form [data-slot="button"] { transition: background-color 150ms ease, color 150ms ease; }
+ .auth-form [data-slot="button"]:not(:disabled):active { scale: none; }
+ .auth-form h2 { margin: 0; }
++.auth-form h2:focus { outline: none; }
++.auth-form { view-transition-name: smart-auth-form; }
++.auth-form h2 { view-transition-name: smart-auth-heading; }
++.auth-label { display: inline-grid; vertical-align: middle; }
++.auth-label > span {
++  grid-area: 1 / 1;
++  opacity: 0;
++  transform: translateY(5px);
++  transition: opacity 220ms ease, transform 280ms cubic-bezier(.2,.75,.25,1);
++}
++.auth-label > span:first-child { transform: translateY(-5px); }
++.auth-label > span[data-active="true"] { opacity: 1; transform: translateY(0); }
++.auth-store-field {
++  display: grid;
++  grid-template-rows: 0fr;
++  margin-top: -14px;
++  opacity: 0;
++  transition: grid-template-rows 280ms cubic-bezier(.2,.75,.25,1), margin-top 280ms cubic-bezier(.2,.75,.25,1), opacity 220ms ease;
++}
++.auth-store-field > div { min-height: 0; overflow: hidden; }
++.auth-form[data-auth-mode="signup"] .auth-store-field { grid-template-rows: 1fr; margin-top: 0; opacity: 1; }
++.auth-form .auth-switch {
++  view-transition-name: smart-auth-switch;
++  border-radius: 10px;
++  transition: border-radius 280ms cubic-bezier(.2,.75,.25,1), background-color 150ms ease;
++}
++.auth-form[data-auth-mode="signup"] .auth-switch { border-radius: 18px; }
++.auth-switch .auth-label { view-transition-name: smart-auth-switch-label; }
++.auth-transitioning .auth-label > span,
++.auth-transitioning .auth-store-field,
++.auth-transitioning .auth-switch { transition: none; }
++html.auth-transitioning::view-transition-old(root) { animation: none; opacity: 0; }
++html.auth-transitioning::view-transition-new(root) { animation: none; opacity: 1; }
++html.auth-transitioning::view-transition-group(smart-auth-form),
++html.auth-transitioning::view-transition-group(smart-auth-heading),
++html.auth-transitioning::view-transition-group(smart-auth-switch),
++html.auth-transitioning::view-transition-group(smart-auth-switch-label) {
++  animation-duration: 280ms;
++  animation-timing-function: cubic-bezier(.2,.75,.25,1);
++}
++html.auth-transitioning::view-transition-old(smart-auth-heading),
++html.auth-transitioning::view-transition-old(smart-auth-switch-label) {
++  animation: smart-auth-out 240ms ease both;
++}
++html.auth-transitioning::view-transition-new(smart-auth-heading),
++html.auth-transitioning::view-transition-new(smart-auth-switch-label) {
++  animation: smart-auth-in 280ms cubic-bezier(.2,.75,.25,1) both;
++}
++@keyframes smart-auth-out { to { opacity: 0; transform: translateY(-5px); } }
++@keyframes smart-auth-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
++@media (prefers-reduced-motion: reduce) {
++  .auth-label > span, .auth-store-field, .auth-form .auth-switch { transition: none; }
++}
+ @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+ @keyframes bar-in { from { transform: scaleY(.2); opacity: .5; } to { transform: scaleY(1); opacity: 1; } }
+ @media (max-width: 1200px) {
+--- a/src/i18n.ts
++++ b/src/i18n.ts
+@@ -116,6 +116,7 @@
+  "That name is already taken.": "May gumagamit na ng pangalang iyan.",
+  "Wrong name or password.": "Mali ang pangalan o password.",
+  "Sign in": "Pumasok",
++ "Sign up": "Magparehistro",
+  "Get started": "Magsimula",
+  "No account yet? Create one": "Wala pang account? Gumawa dito",
+  "Have an account? Log in": "May account na? Mag-login",

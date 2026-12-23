@@ -1,0 +1,73 @@
+name: Build native apps
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows EXE installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Write .env from existing build configuration
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "::error::Set the ENV_FILE repository secret before building."
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+      - run: npm ci
+      - run: npm ci --prefix desktop
+      - run: npm run desktop:installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-pos-windows
+          path: desktop/out/Smart-POS-Setup-*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android test APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-37"
+      - name: Write .env from existing build configuration
+        shell: bash
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          if [ -z "$ENV_FILE" ]; then
+            echo "::error::Set the ENV_FILE repository secret before building."
+            exit 1
+          fi
+          printf '%s\n' "$ENV_FILE" > .env
+      - run: npm ci
+      - run: npm ci --prefix mobile
+      - run: npm run android:prepare
+      - name: Build test APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-pos-android-test
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
