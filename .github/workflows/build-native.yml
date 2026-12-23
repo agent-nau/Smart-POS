@@ -68,11 +68,11 @@ jobs:
             exit 1
           fi
           echo "Requested Android platform: android-${COMPILE_SDK}"
-          if sdkmanager --list 2>/dev/null | grep -q "platforms;android-${COMPILE_SDK}"; then
-            sdkmanager "platforms;android-${COMPILE_SDK}"
+          if sdkmanager "platforms;android-${COMPILE_SDK}"; then
+            echo "Installed platforms;android-${COMPILE_SDK}"
           else
-            echo "platforms;android-${COMPILE_SDK} not available; selecting latest available platform."
-            AVAILABLE_SDK=$(sdkmanager --list 2>/dev/null | sed -n 's/.*platforms;android-\([0-9][0-9]*\).*/\1/p' | sort -n | tail -n 1)
+            echo "platforms;android-${COMPILE_SDK} not installable; selecting latest available platform."
+            AVAILABLE_SDK=$((sdkmanager --list 2>/dev/null || true) | tr -d '\r' | awk '{for(i=1;i<=NF;i++) if($i ~ /^platforms;android-[0-9]+$/) {v=$i; sub(/^platforms;android-/,"",v); print v}}' | sort -n | tail -n 1)
             if [ -z "$AVAILABLE_SDK" ]; then
               echo "::error::No Android platforms available from sdkmanager."
               exit 1
