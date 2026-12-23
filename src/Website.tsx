@@ -30,8 +30,8 @@ function scrollToSection(section: 'features' | 'downloads' | 'top') {
 export default function Website() {
   const informationPage = getInformationPage()
   const platforms = [
-    { name: 'Windows', format: 'EXE installer', icon: Monitor, url: websiteDownloads.windows },
-    { name: 'Android', format: 'APK package', icon: Smartphone, url: websiteDownloads.android },
+    { name: 'Windows', format: 'EXE · x64 · v2.0.0', icon: Monitor, url: websiteDownloads.windows },
+    { name: 'Android', format: 'APK · ARM64 · v2.0.0', icon: Smartphone, url: websiteDownloads.android },
   ]
   return <div className="smart-site">
     <header className="site-header">
@@ -75,7 +75,7 @@ export default function Website() {
       </section>
       <section id="downloads" className="site-container site-section">
         <div className="site-section-heading"><div><div className="site-eyebrow">Downloads</div><h2>Choose your device</h2></div>
-          <p>Install Smart POS on your Windows computer or Android device when a release is available.</p></div>
+          <p>Download Smart POS for Windows x64 or an Android device with an ARM64 processor.</p></div>
         <div className="site-download-grid">{platforms.map(({ name, format, icon: Icon, url }) =>
           <article className="site-download-card" key={name}>
             <span className="site-feature-icon"><Icon size={24}/></span>

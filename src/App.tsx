@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, onAuthStateChanged,
-  signInWithEmailAndPassword, signInWithPopup,
+  GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, getRedirectResult, onAuthStateChanged,
+  signInWithEmailAndPassword, signInWithPopup, signInWithRedirect,
   signOut, type User as FirebaseUser,
 } from 'firebase/auth'
 import { Store, ArrowRight, ShoppingBasket, Boxes, UsersRound, Moon, Sun, Monitor, LogOut, Database, Download, Upload, ReceiptText } from 'lucide-react'
@@ -81,6 +81,7 @@ function Auth({ onAuth, signIn }: { onAuth: (u: User) => void; signIn: boolean }
   const [switched, setSwitched] = useState(false)
   const firstInputRef = useRef<HTMLInputElement>(null)
   const focusPending = useRef(false)
+  const finishGoogleRef = useRef<(cred: { user: FirebaseUser }) => Promise<void>>(async () => {})
   useEffect(() => {
     if (!focusPending.current) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,6 +91,23 @@ function Auth({ onAuth, signIn }: { onAuth: (u: User) => void; signIn: boolean }
     }, reduced ? 150 : 400)
     return () => window.clearTimeout(timer)
   }, [create])
+  // Complete Google sign-in when returning from a redirect fallback.
+  useEffect(() => {
+    if (!auth) return
+    let alive = true
+    void getRedirectResult(auth)
+      .then(async (cred) => {
+        if (!alive || !cred) return
+        setBusy(true); setError(''); setNotice('')
+        await finishGoogleRef.current(cred)
+      })
+      .catch((err) => {
+        if (!alive) return
+        setError(T(authError(err)))
+      })
+      .finally(() => { if (alive) setBusy(false) })
+    return () => { alive = false }
+  }, [])
   const switchView = () => {
     focusPending.current = true
     setSwitched(true)
@@ -128,17 +146,48 @@ function Auth({ onAuth, signIn }: { onAuth: (u: User) => void; signIn: boolean }
     } catch (err) { setError(T(authError(err))) }
     finally { setBusy(false) }
   }
+  const finishGoogle = async (cred: { user: FirebaseUser }) => {
+    if (!readProfiles()[cred.user.uid]) saveStoreProfile(cred.user.uid, loadDB().store.name || T('My Store'))
+    const user = toAppUser(cred.user)
+    if (user.emailVerified) { onAuth(user); return }
+    await beginOtp({ uid: user.uid, email: user.email, name: user.name, store: user.store })
+  }
+  finishGoogleRef.current = finishGoogle
   const signInGoogle = async () => {
     if (!auth) { setError(T('Firebase is not configured. Add your VITE_FIREBASE_* values to .env and restart the app.')); return }
     setBusy(true); setError(''); setNotice('')
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    const isFileOrigin = typeof window !== 'undefined' && window.location.protocol === 'file:'
     try {
-      const cred = await signInWithPopup(auth, new GoogleAuthProvider())
-      if (!readProfiles()[cred.user.uid]) saveStoreProfile(cred.user.uid, loadDB().store.name || T('My Store'))
-      const user = toAppUser(cred.user)
-      if (user.emailVerified) { onAuth(user); return }
-      await beginOtp({ uid: user.uid, email: user.email, name: user.name, store: user.store })
-    } catch (err) { setError(T(authError(err))) }
-    finally { setBusy(false) }
+      const cred = await signInWithPopup(auth, provider)
+      await finishGoogle(cred)
+    } catch (err) {
+      const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : ''
+      // Popup flow can fail in embedded/webview contexts. Fall back to redirect when
+      // we're on a real http(s) origin (redirect doesn't work from file:// desktop builds).
+      const redirectable = !isFileOrigin && (
+        code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request'
+        || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/auth-domain-config-required'
+        || code === 'auth/web-storage-unsupported')
+      if (redirectable) {
+        try {
+          await signInWithRedirect(auth, provider)
+          return // page will redirect / app will reload
+        } catch (redirectErr) {
+          setError(T(authError(redirectErr)))
+          return
+        }
+      }
+      // User closed the popup on purpose — don't show a scary error.
+      if (code === 'auth/popup-closed-by-user') { return }
+      // File:// desktop builds can't use redirect; give a clear actionable message.
+      if (isFileOrigin && (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/auth-domain-config-required' || code === 'auth/unauthorized-domain')) {
+        setError(T('Google sign-in is not available in the desktop app on this device. Please sign in with your email and password, or use the web version.'))
+        return
+      }
+      setError(T(authError(err)))
+    } finally { setBusy(false) }
   }
   const confirmOtp = (e: FormEvent) => {
     e.preventDefault()

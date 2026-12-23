@@ -33,3 +33,8 @@ mobile/android/
 *.njsproj
 *.sln
 *.sw?
+
+# Large local installers (host via GitHub Releases/LFS instead)
+public/downloads/*.exe
+public/downloads/*.msi
+public/downloads/*.dmg
