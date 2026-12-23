@@ -14,6 +14,6 @@ Run `npm run build`. Upload the contents of `dist` to a static website host at t
 
 The download cards show **Coming soon** until release files are available. Set the Windows and Android URLs in `src/website-downloads.ts`, then rebuild and publish again.
 
-Place finished release files in `public/downloads/` and use paths such as `/downloads/Smart-POS-Setup.exe` and `/downloads/Smart-POS.apk`. Alternatively, use direct download URLs from a release hosting service. See [native builds](native-builds.md) for output locations. The default Android workflow produces a test APK, so prepare a release build before offering it to customers.
+Place finished release files in `public/downloads/` and use paths such as `/downloads/smart-pos-v2.0.0-windows-x64.exe` and `/downloads/smart-pos-v2.0.0-arm64-v8a.apk`. Alternatively, use direct download URLs from a release hosting service. See [native builds](native-builds.md) for output locations. The default Android workflow produces a test APK, so prepare a release build before offering it to customers.
 
 The dashboard on the homepage is an illustrative preview with sample data.

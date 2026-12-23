@@ -22,7 +22,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Smart-POS-Setup-${version}.${ext}"
+      "artifactName": "smart-pos-v${version}-windows-x64.${ext}"
     }
   }
 }

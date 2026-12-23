@@ -11,7 +11,7 @@ The **Build native apps** GitHub Actions workflow builds on hosted Windows and L
 3. Open **Actions → Build native apps → Run workflow**.
 4. Open the completed run and download **smart-pos-windows** and **smart-pos-android-test** from Artifacts.
 
-The Windows artifact contains `Smart-POS-Setup-2.0.0.exe`. The Android artifact contains a test APK at `app-debug.apk`. GitHub Actions usage and artifact storage are subject to your account limits.
+The Windows artifact contains `smart-pos-v2.0.0-windows-x64.exe`. The Android artifact contains a test APK named like `smart-pos-v2.0.0-arm64-v8a.apk`. GitHub Actions usage and artifact storage are subject to your account limits.
 
 The APK is a debug build for testing. A public Android release needs a release build with a consistent signing identity. The workflow does not publish releases automatically.
 

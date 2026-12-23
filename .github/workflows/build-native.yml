@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: smart-pos-windows
-          path: desktop/out/Smart-POS-Setup-*.exe
+          path: desktop/out/smart-pos-v*-windows-x64.exe
           if-no-files-found: error
 
   android:
@@ -101,8 +101,20 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Rename APK artifact
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./mobile/package.json').version")
+          APK=$(ls mobile/android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "::error::No debug APK found to rename."
+            exit 1
+          fi
+          mkdir -p mobile/android/out
+          cp "$APK" "mobile/android/out/smart-pos-v${VERSION}-arm64-v8a.apk"
+          echo "APK=mobile/android/out/smart-pos-v${VERSION}-arm64-v8a.apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
           name: smart-pos-android-test
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          path: mobile/android/out/smart-pos-v*-arm64-v8a.apk
           if-no-files-found: error
