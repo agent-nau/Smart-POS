@@ -28,7 +28,9 @@ jobs:
       - run: npm run desktop:installer
       - name: Set artifact name
         shell: bash
-        run: echo "ARTIFACT_NAME=smart-pos-v$(node -p \"require('./desktop/package.json').version\")-windows-x64" >> "$GITHUB_ENV"
+        run: |
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          echo "ARTIFACT_NAME=smart-pos-v${VERSION}-windows-x64" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARTIFACT_NAME }}
