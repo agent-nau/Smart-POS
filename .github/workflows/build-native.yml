@@ -81,6 +81,10 @@ jobs:
             sdkmanager "platforms;android-${AVAILABLE_SDK}"
             sed -i "s/compileSdkVersion = ${COMPILE_SDK}/compileSdkVersion = ${AVAILABLE_SDK}/" mobile/android/variables.gradle
             sed -i "s/targetSdkVersion = ${COMPILE_SDK}/targetSdkVersion = ${AVAILABLE_SDK}/" mobile/android/variables.gradle
+            # AndroidX core 1.19.x requires compileSdk 37+. Downgrade when CI falls back.
+            if [ "$AVAILABLE_SDK" -lt 37 ]; then
+              sed -i "s/androidxCoreVersion = '[^']*'/androidxCoreVersion = '1.16.0'/" mobile/android/variables.gradle
+            fi
           fi
       - name: Build test APK
         working-directory: mobile/android
