@@ -26,9 +26,12 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix desktop
       - run: npm run desktop:installer
+      - name: Set artifact name
+        shell: bash
+        run: echo "ARTIFACT_NAME=smart-pos-v$(node -p \"require('./desktop/package.json').version\")-windows-x64" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
-          name: smart-pos-windows
+          name: ${{ env.ARTIFACT_NAME }}
           path: desktop/out/smart-pos-v*-windows-x64.exe
           if-no-files-found: error
 
@@ -112,9 +115,9 @@ jobs:
           fi
           mkdir -p mobile/android/out
           cp "$APK" "mobile/android/out/smart-pos-v${VERSION}-arm64-v8a.apk"
-          echo "APK=mobile/android/out/smart-pos-v${VERSION}-arm64-v8a.apk" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=smart-pos-v${VERSION}-arm64-v8a" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
-          name: smart-pos-android-test
+          name: ${{ env.ARTIFACT_NAME }}
           path: mobile/android/out/smart-pos-v*-arm64-v8a.apk
           if-no-files-found: error
