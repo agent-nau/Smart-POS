@@ -84,6 +84,29 @@ jobs:
             # AndroidX core 1.19.x requires compileSdk 37+. Downgrade when CI falls back.
             if [ "$AVAILABLE_SDK" -lt 37 ]; then
               sed -i "s/androidxCoreVersion = '[^']*'/androidxCoreVersion = '1.16.0'/" mobile/android/variables.gradle
+              sed -i 's/androidxCoreVersion = "[^"]*"/androidxCoreVersion = "1.16.0"/' mobile/android/variables.gradle
+              python3 - <<'PY'
+from pathlib import Path
+p = Path('mobile/android/app/build.gradle')
+s = p.read_text()
+needle = "android {"
+if "resolutionStrategy.force 'androidx.core:core" not in s and needle in s:
+    s = s.replace(needle, needle + """
+
+configurations.configureEach {
+    resolutionStrategy {
+        force "androidx.core:core:${rootProject.ext.androidxCoreVersion}"
+        force "androidx.core:core-ktx:${rootProject.ext.androidxCoreVersion}"
+    }
+}
+""", 1)
+    p.write_text(s)
+    print('Patched app/build.gradle with androidx.core force resolution')
+else:
+    print('No app/build.gradle patch needed')
+PY
+              echo "--- variables.gradle (androidx) ---"
+              grep "androidxCoreVersion\|compileSdkVersion\|targetSdkVersion" mobile/android/variables.gradle || true
             fi
           fi
       - name: Build test APK
