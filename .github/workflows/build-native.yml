@@ -85,26 +85,13 @@ jobs:
             if [ "$AVAILABLE_SDK" -lt 37 ]; then
               sed -i "s/androidxCoreVersion = '[^']*'/androidxCoreVersion = '1.16.0'/" mobile/android/variables.gradle
               sed -i 's/androidxCoreVersion = "[^"]*"/androidxCoreVersion = "1.16.0"/' mobile/android/variables.gradle
-              python3 - <<'PY'
-from pathlib import Path
-p = Path('mobile/android/app/build.gradle')
-s = p.read_text()
-needle = "android {"
-if "resolutionStrategy.force 'androidx.core:core" not in s and needle in s:
-    s = s.replace(needle, needle + """
-
-configurations.configureEach {
-    resolutionStrategy {
-        force "androidx.core:core:${rootProject.ext.androidxCoreVersion}"
-        force "androidx.core:core-ktx:${rootProject.ext.androidxCoreVersion}"
-    }
-}
-""", 1)
-    p.write_text(s)
-    print('Patched app/build.gradle with androidx.core force resolution')
-else:
-    print('No app/build.gradle patch needed')
-PY
+              if ! grep -q "resolutionStrategy.force 'androidx.core:core" mobile/android/app/build.gradle; then
+                printf '%s\n' '' 'configurations.configureEach {' '    resolutionStrategy {' '        force "androidx.core:core:${rootProject.ext.androidxCoreVersion}"' '        force "androidx.core:core-ktx:${rootProject.ext.androidxCoreVersion}"' '    }' '}' > /tmp/fix-androidx-core.gradle
+                awk 'NR==FNR{b=b $0 ORS; next} !done && /^android \{/{print; printf "%s", b; done=1; next} {print}' /tmp/fix-androidx-core.gradle mobile/android/app/build.gradle > /tmp/app.build.gradle && mv /tmp/app.build.gradle mobile/android/app/build.gradle
+                echo "Patched app/build.gradle with androidx.core force resolution"
+              else
+                echo "No app/build.gradle patch needed"
+              fi
               echo "--- variables.gradle (androidx) ---"
               grep "androidxCoreVersion\|compileSdkVersion\|targetSdkVersion" mobile/android/variables.gradle || true
             fi
